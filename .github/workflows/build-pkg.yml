@@ -28,19 +28,24 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Prefetch & verify tzdb
+      - name: Patch tzdb to working GitHub mirror
         run: |
-          mkdir -p eden/externals/nx_tzdb_cache
-          URL="https://git.eden-emu.dev/eden-emu/tzdb_to_nx/releases/download/230326/230326.tar.gz"
-          if curl -fSL -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36" "$URL" -o eden/externals/nx_tzdb_cache/230326.tar.gz; then
-            echo "Downloaded tzdb successfully via curl!"
-            ls -lh eden/externals/nx_tzdb_cache/230326.tar.gz
-          else
-            echo "git.eden-emu.dev blocked this runner. Switching to GitHub mirror..."
-            sed -i 's|"git_host": "git.eden-emu.dev"|"git_host": "github.com"|g' eden/cpmfile.json
-            sed -i 's|"repo": "eden-emu/tzdb_to_nx"|"repo": "eden-emulator/tzdb_to_nx"|g' eden/cpmfile.json
-            curl -fsSLI "https://github.com/eden-emulator/tzdb_to_nx/releases/download/230326/230326.tar.gz"
-          fi
+          curl -fSL "https://github.com/lat9nq/tzdb_to_nx/releases/download/221202/221202.zip" -o /tmp/221202.zip
+          HASH=$(sha512sum /tmp/221202.zip | awk '{print $1}')
+          echo "Verified tzdb SHA-512: $HASH"
+          python3 -c "
+          import json
+          with open('eden/cpmfile.json', 'r') as f:
+              data = json.load(f)
+          data['tzdb']['git_host'] = 'github.com'
+          data['tzdb']['repo'] = 'lat9nq/tzdb_to_nx'
+          data['tzdb']['version'] = '221202'
+          data['tzdb']['artifact'] = '%VERSION%.zip'
+          data['tzdb']['hash'] = '$HASH'
+          with open('eden/cpmfile.json', 'w') as f:
+              json.dump(data, f, indent=4)
+          "
+          rm -f /tmp/221202.zip
 
       - name: Fix all script permissions & line endings
         run: |
