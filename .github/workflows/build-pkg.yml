@@ -23,7 +23,7 @@ jobs:
           submodules: recursive
 
       - name: Fix script permissions
-        run: chmod +x docker/run.sh scripts/*.sh
+        run: find . -type f -name "*.sh" -exec chmod +x {} +
 
       - name: Toolchain
         run: docker/run.sh scripts/setup-toolchain.sh
